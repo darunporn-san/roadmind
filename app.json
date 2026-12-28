@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "RoadMind",
+    "slug": "roadmind",
+    "version": "0.1.0",
+    "scheme": "roadmind",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "android": {
+      "package": "com.roadmind.app"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "phase": "foundation"
+    }
+  }
+}

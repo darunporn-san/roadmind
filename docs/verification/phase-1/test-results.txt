@@ -1,0 +1,10 @@
+
+> roadmind@0.1.0 test
+> jest --runInBand
+
+
+Test Suites: 3 passed, 3 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        29.538 s
+Ran all test suites.
