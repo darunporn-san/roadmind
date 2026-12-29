@@ -8,7 +8,7 @@ Status: Phase 0 proposal. Work only one approved phase at a time; finishing a ph
 |---:|---|---|---|
 | 0 | Requirements, feasibility, architecture, roadmap, decisions, test plan | User request | Documents complete; environment facts recorded; user approval required |
 | 1 | RN/Expo development build, TypeScript, navigation shell, tokens, workflow | Phase 0 approval; JDK/SDK/emulator prerequisites | Clean install/build on emulator; lint/type/test commands verified; no feature scope |
-| 2 | Dashboard, Drive, History, Profile shells and shared UI | Phase 1 | Accessible navigation/theme states; mock values labeled; UI tests |
+| 2 | Dashboard, Drive, Routes, History, Profile shells and shared UI | Phase 1 | Accessible navigation/theme states; mock values labeled; UI tests |
 | 3 | Location contracts, mock/replay providers, simulator, fixtures | Phase 2 | Deterministic scenarios and import tests; simulator uses production pipeline boundary |
 | 4 | Tracking engine, foreground native location, live map, recovery state | Phase 3 | Lifecycle/GPS edge tests; emulator location verification; no background claim |
 | 5 | SQLite, trip recording/history/detail/replay/export/import/recovery | Phase 4 | Migration/integration/crash-recovery tests; MVP acceptance review |
@@ -22,6 +22,15 @@ Status: Phase 0 proposal. Work only one approved phase at a time; finishing a ph
 | 13 | Performance/security/regression/production config/APK/release docs | Phase 12 | Release acceptance gates and reproducible production build |
 
 MVP = Phases 1–5. Road intelligence begins in Phase 6. Background tracking is Phase 9 and cannot be pulled into MVP without explicit re-planning and physical-device acceptance.
+
+## Driving Preparation sequence · post-MVP
+
+- **Phase 6** Build the local visit history and uncertainty rules needed for RM-35. Link progress to RM-11 once route identity is reliable.
+- **Phase 7** Connect RM-17 to Driving Preparation. Add RM-26, RM-33 and RM-34 after route and estimate inputs are available. Test reproducible scores, missing inputs and partial costs.
+- **Phase 8** Add RM-27–32 in the hub. Start with ordered checkpoints and rehearsal, then verified junction, destination, parking and imagery sources. Gate each source on coverage, rights and availability. No live lane guidance.
+- **Phase 12** Verify supported behavior on physical devices before production claims.
+
+Use the [registry](design/screen-registry.md) for design coverage. Visual Learning Detail requires approval before implementation. Phase 2B remains gated.
 
 ## Android Emulator setup plan (execute only in Phase 1)
 

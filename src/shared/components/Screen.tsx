@@ -6,13 +6,14 @@ import { useAppTheme } from '@/shared/theme/useAppTheme';
 
 type ScreenProps = PropsWithChildren<{
   style?: ViewStyle;
+  tabbed?: boolean;
 }>;
 
-export function Screen({ children, style }: ScreenProps) {
+export function Screen({ children, style, tabbed = false }: ScreenProps) {
   const theme = useAppTheme();
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+    <SafeAreaView edges={tabbed ? ['top', 'left', 'right'] : undefined} style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.content, { padding: theme.spacing[3] }, style]}>{children}</View>
     </SafeAreaView>
   );

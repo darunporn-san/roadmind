@@ -1,6 +1,6 @@
 # RoadMind Requirements
 
-Status: Phase 0 proposal, 2026-12-28. No application functionality is implemented.
+Phase 2A design coverage. See the registry for mock previews and implementation status.
 
 ## Product intent
 
@@ -47,7 +47,25 @@ Primary user value:
 - **FR-05 Road intelligence:** conservative map matching, segment identity/name when known, visit counts/dates/distance, discovery, transparent configurable familiarity, uncertainty states, and handling for parallel/elevated/frontage roads and poor accuracy.
 - **FR-06 Route planning:** origin/destination/current/saved locations, alternatives, distance/duration, deterministic difficulty and familiar-road percentage, estimates for fuel and available toll data, and ranking by fastest/shortest/easiest/familiar/cost.
 - **FR-07 Route preview:** route overview, road sequence, supported intersections/transitions, verified landmarks/checkpoints, authorized imagery when available, and external navigation deep links.
+During driving, use a low-distraction interface with speed, time, distance, pause, resume and stop. Show current road only when FR-05 supports a reliable match. After driving, derive frequent routes, familiarity, expenses and monthly reports from local records. Separate estimates from actual costs.
+
+### P1 extension — driving preparation and learning
+
+The [screen registry](design/screen-registry.md) defines the approved reference scope. After choosing a route in RM-17, open Driving Preparation directly or via RM-18 as the central pre-drive entry. Preserve the route selection across study steps. RM-11 also opens RM-35 after a trip. The extension is post-MVP.
+
+- **FR-06 / RM-26** Explain route difficulty using versioned, deterministic factors such as supported junctions, U-turns and expressway segments. Show the basis and missing inputs. Withhold the score when evidence is insufficient. It is a route estimate, not a driver rating.
+- **FR-07 / RM-27–29** Study authorized route imagery, signs and verified checkpoints in order. Link numbered points to the map and distance along the route. Preview complex junctions, expressway entrances and exits, U-turns and supported lane context only while parked. Never infer the correct lane, prescribe maneuvers or present generated imagery as evidence.
+- **FR-07 / RM-30–32** Review verified destination entrances, parking entrance steps, pickup points and parking conditions. Show source and freshness for fees and availability. Rehearse the selected route with pause and review at checkpoints, separate from recorded-trip replay and developer simulation.
+- **FR-06 / RM-33–34** Use a pre-drive checklist for fuel, vehicle condition, backup route, essentials and weather checks. Calculate departure time from target arrival, estimated duration and an explicit buffer. Itemize fuel from distance, consumption and price, plus known tolls. Distinguish partial totals and unknowns from zero. Do not infer traffic or parking availability.
+- **FR-05 / RM-35** Summarize completed drives, changes in route familiarity and uncertain matches from local history. Keep familiarity distinct from competence.
+
+All road facts require traceable sources. Label simulation, stale or unavailable data. The reference examples are visual fixtures only. No live guidance or provider integration is authorized by this extension.
+
+### P1 — voice
+
 - **FR-10 Voice basics:** configurable, non-distracting announcements for tracking state, new roads, and trip summaries after their data exists.
+
+Optional live traffic, weather and external Street View require separate approved providers, coverage in Thailand, licensing and freshness checks. Keep these deferred. Without a source, show unavailable. Fuel estimates use distance ÷ km per litre × price per litre. Apply known tolls per leg and round only displayed amounts.
 
 ### P2 — Android automation and optional intelligence
 

@@ -9,6 +9,9 @@
 - [Testing](testing.md) — test strategy, evidence levels, deferred physical-device checks.
 - [Progress](progress.md) — compact current state and next action.
 
+- [Design system](design-system.md) — shared UI and emulator evidence.
+- [Handoff](handoff.md) — current changes, verification and approval gate.
+
 ## Setup and handoff
 
 - [Windows setup and preview](setup-windows.md) — prerequisites, commands, known build issues, next steps for another machine.
