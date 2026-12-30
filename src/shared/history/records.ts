@@ -1,10 +1,11 @@
+import { vehicle } from '../settings/vehicle';
 import { sampleTrips } from '../coreFixtures';
 import { expenseFor, roads, routes, routeTrips, type MapPoint, type TripPoint, type TripSegment } from '../intelligence/fixtures';
 
 export type ReplaySample = TripPoint & { elapsedSeconds: number; speedKmh: number; headingDegrees: number };
 export type RecordedTrip = { tripId: number; samples: ReplaySample[]; segments: TripSegment[] };
 
-export function recordFor(id: number) {
+export function recordFor(id: number, car = vehicle) {
   const trip = sampleTrips.find(item => item.id === id) ?? sampleTrips[0]!;
   const route = routes.find(item => item.id === routeTrips.find(link => link.tripId === trip.id)?.routeId)!;
   const points = route.geometry;
@@ -22,14 +23,15 @@ export function recordFor(id: number) {
       headingDegrees: Math.round((Math.atan2(next[0] - x, y - next[1]) * 180 / Math.PI + 360) % 360),
     };
   });
-  const learned = roads.filter(road => road.visits.some(visit => visit.tripId === trip.id));
+  const learned = roads.filter(road => road.segment.direction === route.direction &&
+    road.visits.some(visit => visit.tripId === trip.id));
   const segments: TripSegment[] = points.slice(1).map((point, index) => ({
     id: trip.id + ':segment:' + index, tripId: trip.id, direction: route.direction,
     geometry: [points[index]!, point], pointIds: [samples[index]!.id, samples[index + 1]!.id],
     roadSegmentId: learned[index]?.segment.id,
   }));
   const record: RecordedTrip = { tripId: trip.id, samples, segments };
-  return { trip, route, record, learned, average, seconds, expense: expenseFor(trip),
+  return { trip, route, record, learned, average, seconds, expense: expenseFor(trip, car),
     peak: Math.max(...samples.map(point => point.speedKmh)) };
 }
 
@@ -46,9 +48,9 @@ export function replayAt(record: RecordedTrip, time: number) {
   return { marker, heading: a.headingDegrees, speed: Math.round(a.speedKmh + (b.speedKmh - a.speedKmh) * fraction) };
 }
 
-export function monthlyReport(filter: number) {
+export function monthlyReport(filter: number, car = vehicle) {
   const trips = sampleTrips.filter(trip => filter === 0 || (filter === 1 ? trip.id !== 2 : trip.id === 2));
-  const entries = trips.map(expenseFor);
+  const entries = trips.map(trip => expenseFor(trip, car));
   const visits = roads.filter(road => road.visits.some(visit => trips.some(trip => trip.id === visit.tripId)));
   return {
     count: trips.length, distance: trips.reduce((sum, trip) => sum + trip.distance, 0),

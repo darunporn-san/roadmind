@@ -46,6 +46,10 @@ export function RoadKnowledge() {
             </View>)}
         </View>
       </GlassCard>
+      <Pressable style={{ minHeight: 48, justifyContent: 'center' }}
+        onPress={() => router.push({ pathname: '/preparation', params: { screen: 'progress' } })}>
+        <AppText accent>ความก้าวหน้าของเส้นทางที่เลือก ›</AppText>
+      </Pressable>
       <View style={spread}>
         <AppText size="heading">{expanded ? 'ถนนทั้งหมด' : 'ถนนยอดนิยม'}</AppText>
         <Pressable accessibilityRole="button" onPress={() => {

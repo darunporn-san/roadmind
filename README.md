@@ -53,10 +53,29 @@ npm run android
 
 On this Windows machine, Gradle requires `TEMP` and `TMP` to use the long-path directory `C:\Temp\roadmind-java`; the short-name temp path causes a Java loopback failure.
 
+For the x86_64 emulator, run the native debug build from the repository root with the generated `android` directory present. The script quotes the dotted Gradle property to prevent a bare `-Pandroid` from shadowing the Android extension used by Expo Constants. It temporarily maps the project to an unused `R:` drive to shorten Ninja object paths.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-android-debug.ps1
+```
+
+Add `-Offline` only after Gradle has cached the debug dependencies. With the injected ABI, install the test-only APK using `adb install -r -t android/app/build/intermediates/apk/debug/app-debug.apk`.
+
+### Android signing and local data
+
+The Expo plugin in `scripts/with-android-security.cjs` reinstates release signing and backup rules during Android generation. Check the generated project before building. Debug uses the development key. Release defaults to unsigned. For a distribution build, supply all four environment variables through a local secret manager in the build process only.
+
+- `ROADMIND_RELEASE_STORE_FILE` holds the absolute path to the existing release keystore outside the repository.
+- `ROADMIND_RELEASE_STORE_PASSWORD`, `ROADMIND_RELEASE_KEY_ALIAS` and `ROADMIND_RELEASE_KEY_PASSWORD` identify and unlock the release key.
+
+Keep signing values out of shell history, Gradle properties, logs and Git. Use `android\gradlew.bat :app:assembleRelease` from the Android directory for the configured architectures. Verify the final APK with `apksigner verify --verbose --print-certs` against the expected release certificate. The x86_64 helper accepts `-Release` for emulator builds and `-IsolatedTest` for a separate unsigned `com.roadmind.app.isolated` release. These share an output directory. Check the package and signature before installation. Use a temporary test identity outside the project for isolated runtime tests only.
+
+Android backup is disabled. Legacy rules cover API 24–30. Android 12 and newer have explicit cloud and device-transfer exclusions because some manufacturers permit transfers despite the application flag. The policy covers internal files, databases, preferences, external app files and device-protected stores. Manual export and import remain simulated in RM-25. [Android backup behavior](https://developer.android.com/identity/data/autobackup)
+
 ## Documentation
 
 See [docs/README.md](docs/README.md) for canonical project records, the Phase 1 plan, and verification artifacts.
 
 ## Verification status
 
-Phase 1 unit tests and static checks pass. Android native build/emulator verification is in progress and will not be reported as passed until observed. All tracking, real GPS, background, Bluetooth, and physical-device behavior remains NOT_TESTED."# roadmind" 
+The Phase 2 native Android debug build and emulator smoke test passed. See [verification](docs/testing.md). Tracking, real GPS, background, Bluetooth and physical-device behavior remain NOT_TESTED.

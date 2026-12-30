@@ -1,3 +1,4 @@
+import { useSettings } from '../settings/state';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { GlassButton } from '../components/Controls';
@@ -5,11 +6,13 @@ import { AppText, MetricGroup, SurfaceCard, row, spread } from '../components/Pr
 import { MapLabel, Meter, MockMap, Page } from '../intelligence/Parts';
 import { dateLabel, money, type MapPoint } from '../intelligence/fixtures';
 import { useAppTheme } from '../theme/useAppTheme';
+import { tripSelection } from '../preparation/learning';
 import { recordFor } from './records';
+import { useTrip } from '../intelligence/TripState';
 
 export function useRecord() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  return recordFor(Number(id));
+  return recordFor(Number(id), useSettings().settings.vehicle);
 }
 
 export function RouteMap({ points, height, marker, heading, children }: {
@@ -32,9 +35,24 @@ export function TripMetrics({ data }: { data: ReturnType<typeof recordFor> }) {
 }
 
 export function TripSummary() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const trip = useTrip();
+  if (id === 'gps') return <Page title="สรุปการเดินทาง" active="history">
+    <SurfaceCard>
+      <AppText size="heading">{trip.view.finished ? 'เดินทางเสร็จสิ้น' : 'ไม่มีข้อมูลการเดินทาง'}</AppText>
+      {trip.view.finished && <MetricGroup items={[
+        ['routes', trip.distanceLive, 'ระยะทาง'], ['clock', trip.durationLive, 'ระยะเวลา'],
+      ]} />}
+    </SurfaceCard>
+  </Page>;
+  return <PreviewSummary />;
+}
+
+function PreviewSummary() {
   const data = useRecord();
   const { trip, expense, route, learned } = data;
   const router = useRouter();
+  const selection = tripSelection(route.id);
   return <Page title="สรุปการเดินทาง" active="history">
     <View style={{ alignItems: 'center', gap: 4 }}>
       <AppText size="heading">✓ เดินทางเสร็จสิ้น</AppText>
@@ -49,6 +67,11 @@ export function TripSummary() {
       <Meter score={route.score} />
       <AppText muted>เรียนรู้ {learned.length} ช่วงถนน · ประมาณ {money(expense.total)}</AppText>
     </SurfaceCard>
+    {selection && <Pressable style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => {
+      router.push({ pathname: '/preparation', params: { screen: 'progress', routeId: route.id } });
+    }}>
+      <AppText accent>ความก้าวหน้าในการเรียนรู้เส้นทาง ›</AppText>
+    </Pressable>}
     <GlassButton label="ดูรายละเอียดการเดินทาง" onPress={() => router.push({ pathname: '/trip-detail', params: { id: trip.id } })} />
   </Page>;
 }

@@ -11,10 +11,17 @@
       "ios"
     ],
     "android": {
+      "allowBackup": false,
       "package": "com.roadmind.app"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      ["expo-location", {
+        "isAndroidBackgroundLocationEnabled": false,
+        "isAndroidForegroundServiceEnabled": false
+      }],
+      ["expo-dev-client", { "android": { "toolsButton": false } }],
+      "./scripts/with-android-security.cjs"
     ],
     "experiments": {
       "typedRoutes": true

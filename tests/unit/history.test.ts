@@ -1,9 +1,25 @@
 import { sampleTrips } from '@/shared/coreFixtures';
 import { monthlyReport, recordFor, replayAt } from '@/shared/history/records';
+import { activeTripId } from '@/shared/intelligence/TripState';
+import { historyFor, tripSelection } from '@/shared/preparation/learning';
+import { alternatives } from '@/shared/planning/state';
+import { preparationKey } from '@/shared/preparation/fixtures';
+
+it('links the active mall sample and all route variants to matching history', () => {
+  expect(recordFor(activeTripId).route.id).toBe('mall');
+  for (const id of ['work', 'home', 'mall', 'alternative']) {
+    const { pair, index } = tripSelection(id)!;
+    const history = historyFor(preparationKey(pair, index))!;
+    expect(history.route.id).toBe(id);
+    expect(alternatives(pair)[index]!.toll).toBe(history.route.toll);
+  }
+  expect(historyFor('0-2-1')).toBeUndefined();
+});
 
 it('keeps recorded sample IDs separate from projected route geometry and clamps replay', () => {
   for (const trip of sampleTrips) {
-    const { record, route, seconds } = recordFor(trip.id);
+    const { record, route, seconds, learned } = recordFor(trip.id);
+    for (const road of learned) expect(road.segment.direction).toBe(route.direction);
     expect(record.segments.flatMap(segment => segment.pointIds)).toEqual(
       record.samples.slice(1).flatMap((point, i) => [record.samples[i]!.id, point.id]));
     expect(replayAt(record, -1).marker).toEqual(route.geometry[0]);

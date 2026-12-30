@@ -1,3 +1,5 @@
+import { fuelCost, vehicle } from './settings/vehicle';
+
 // Fixed December sample. Day 29 represents today in the preview.
 export const sampleTrips = Array.from({ length: 24 }, (_, index) => {
   const distance = [34, 35, 12][index] ?? (index === 23 ? 17.5 : 16.5);
@@ -14,7 +16,7 @@ export const sampleTrips = Array.from({ length: 24 }, (_, index) => {
   };
 });
 
-export function summary(filter = 2) {
+export function summary(filter = 2, car = vehicle) {
   const trips = sampleTrips.filter(trip => filter === 0 ? trip.day === 29 : filter === 1 ? trip.day >= 28 : true);
   const total = (field: 'distance' | 'minutes' | 'expense') => trips.reduce((sum, trip) => sum + trip[field], 0);
   const minutes = total('minutes');
@@ -23,7 +25,9 @@ export function summary(filter = 2) {
   return {
     trips, weeks, distance: total('distance'),
     duration: Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0'),
-    expense: '฿' + total('expense').toLocaleString('en-US'),
+    // The approved core preview has its own illustrative baseline.
+    expense: '฿' + (total('expense') + fuelCost(total('distance'), car) - fuelCost(total('distance')))
+      .toLocaleString('en-US', { maximumFractionDigits: 2 }),
   };
 }
 

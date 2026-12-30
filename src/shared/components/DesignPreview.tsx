@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { month, options, summary } from '@/shared/coreFixtures';
+import { usePlan, places, styles, avoid } from '../planning/state';
+import { useState } from 'react';
+import { month, summary } from '@/shared/coreFixtures';
 import { useTrip } from '@/shared/intelligence/TripState';
-import { vehicle } from '@/shared/intelligence/fixtures';
+import { useSettings, themes } from '../settings/state';
 import { useRouter } from 'expo-router';
-import { Alert, Image, Modal, Platform, Pressable, StatusBar, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { messages } from '@/shared/strings';
 import { useAppTheme, useThemePreference } from '@/shared/theme/useAppTheme';
@@ -18,14 +19,16 @@ const trips = [
   ['ที่ทำงาน → บ้าน', '35 กม. · 65 นาที · 20 เที่ยว', 90, 'bag'],
 ] as const;
 
-const stats = [
-  ['road', month.distance + ' กม.', 'ระยะทางทั้งหมด'],
-  ['drive', month.trips.length + ' เที่ยว', 'การเดินทาง'],
-  ['layers', '38 เส้น', 'ถนนที่รู้จัก'],
-  ['wallet', month.expense, 'ค่าเดินทาง'],
-] as const;
-
 export function HomePreview() {
+  const trip = useTrip();
+  const { vehicle } = useSettings().settings;
+  const stats = [
+    ['road', month.distance + ' กม.', 'ระยะทางทั้งหมด'],
+    ['drive', month.trips.length + ' เที่ยว', 'การเดินทาง'],
+    ['layers', '38 เส้น', 'ถนนที่รู้จัก'],
+    ['wallet', summary(2, vehicle).expense, 'ค่าเดินทาง'],
+  ] as const;
+
   const { colors } = useAppTheme();
   const router = useRouter();
   const compact = useWindowDimensions().width < 360;
@@ -59,7 +62,8 @@ export function HomePreview() {
         </GlassSurface>
       </View>
       <GlassSurface variant="glassElevated" style={{ padding: 4, borderRadius: 30 }}>
-        <GlassButton icon="arrow" label="เริ่มขับรถ" onPress={() => router.navigate('/drive')} />
+        <GlassButton icon="arrow" label={trip.live ? 'ดูการเดินทางปัจจุบัน' : 'เริ่มขับรถ'}
+          onPress={trip.live ? () => router.navigate('/drive') : trip.start} />
       </GlassSurface>
       <View style={spread}>
         <AppText size="heading">เส้นทางประจำ</AppText>
@@ -90,9 +94,11 @@ export function DrivePreview() {
           backgroundColor: colors.drivingPanel, borderRadius: 18 }}>
           <View style={row}>
             <Icon name="arrow" color={colors.drivingText} />
-            <Text style={{ fontSize: 19, fontWeight: "700", color: colors.drivingText }}>ขับตรงไปบนถนนสุขาภิบาล 5</Text>
+            <Text style={{ fontSize: 19, fontWeight: "700", color: colors.drivingText }}>
+              {trip.live ? trip.status : 'ขับตรงไปบนถนนสุขาภิบาล 5'}
+            </Text>
           </View>
-          <Text style={{ color: colors.drivingText }}>1.2 กม. · {messages.preview} ›</Text>
+          <Text style={{ color: colors.drivingText }}>{trip.live ? 'ดูการเดินทางปัจจุบัน' : '1.2 กม. · ' + messages.preview} ›</Text>
         </Pressable>
       </View>
       <View style={{ marginTop: -drivingSheetOverlap, gap: 10 }}>
@@ -118,7 +124,10 @@ export function DrivePreview() {
             <Pressable key={icon} accessibilityRole="button" disabled={icon === "stop" && state === "stopped"}
               accessibilityLabel={icon === 'routes' ? 'ดูเส้นทาง' : label}
               onPress={() => {
-                if (icon === 'stop') { trip.stop(); router.push('/trip-summary'); }
+                if (icon === 'stop') {
+                  const target = trip.stop();
+                  if (target) router.push(target);
+                }
                 else if (icon === 'routes') router.navigate('/routes');
                 else trip.toggle();
               }}
@@ -131,6 +140,7 @@ export function DrivePreview() {
           ))}
         </View>
       </GlassBottomSheet>
+      {trip.live && <GlassButton label="ยกเลิกการเดินทาง" onPress={trip.cancel} />}
       </View>
     </PreviewPage>
   );
@@ -138,36 +148,41 @@ export function DrivePreview() {
 
 export function RoutesPreview() {
   const { colors } = useAppTheme();
-  const [swapped, setSwapped] = useState(false);
-  const [filter, setFilter] = useState(0);
-  const selected = [0, 1, 1, 2][filter];
-  const places = ['บ้าน · ลำลูกกา', 'ที่ทำงาน · หัวหมาก'];
+  const plan = usePlan();
+  const router = useRouter();
+  const filter = plan.filter ? plan.filter - 1 : [0, 1, 3][plan.index]!;
+  const selected = plan.index;
+  const endpoints = plan.pair.map(id => places[id]!.join(" · "));
   return (
     <PreviewPage title="เส้นทาง" subtitle={messages.preview}>
       <SurfaceCard>
         <View style={row}>
           <View style={{ flex: 1 }}>
-            {(swapped ? [...places].reverse() : places).map((place, index) => (
-              <View key={place} style={{ ...row, minHeight: 35, borderBottomWidth: index ? 0 : 1, borderColor: colors.border }}>
+            {endpoints.map((place, index) => (
+              <Pressable key={place} onPress={() => router.push({pathname:'/location-search',params:{slot:index}})} style={{ ...row, minHeight: 35, borderBottomWidth: index ? 0 : 1, borderColor: colors.border }}>
                 <Icon name="pin" color={index ? colors.alert : colors.accentText} />
                 <AppText size="card">{place}</AppText>
-              </View>
+              </Pressable>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="สลับจุดหมาย" onPress={() => setSwapped(!swapped)}
+          <Pressable accessibilityRole="button" accessibilityLabel="สลับจุดหมาย" onPress={() => plan.choose(0,plan.pair[1])}
             style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' }}>
             <AppText size="heading">⇅</AppText>
           </Pressable>
         </View>
       </SurfaceCard>
-      <Filters labels={["เร็วที่สุด", "ขับง่าย", "คุ้นเคย", "ประหยัด"]} active={filter} onChange={setFilter} />
-      <SimulatedMap comparison />
-      {options.map(([name, duration, distance, toll, percent, icon], index) => (
-        <Pressable key={name} onPress={() => setFilter([0, 2, 3][index]!)} accessibilityRole="button">
-          <RouteCard name={'เส้นทาง' + name} duration={duration} detail={distance + ' กม. · ' + (toll ? 'ทางด่วน ฿' + toll : 'ไม่มีทางด่วน')}
+      <Filters labels={["เร็วที่สุด", "ขับง่าย", "คุ้นเคย", "ประหยัด"]} active={filter} onChange={value => plan.rank(value + 1)} />
+      <SimulatedMap comparison labels={plan.labels} />
+      {plan.options.map(({name, time: duration, distance, toll, percent, icon}, index) => (
+        <Pressable key={name} onPress={() => { plan.rank([1, 3, 4][index]!); router.push('/route-comparison'); }} accessibilityRole="button">
+          <RouteCard name={'เส้นทาง' + name} duration={duration} detail={Math.floor(distance) + ' กม. · ' + (toll ? 'ทางด่วน ฿' + toll : 'ไม่มีทางด่วน')}
             percent={percent} icon={icon} selected={selected === index} />
         </Pressable>
       ))}
+      <View style={spread}>
+        <Pressable style={{minHeight:48,justifyContent:'center'}} onPress={()=>router.push('/location-search')}><AppText accent>ค้นหาสถานที่</AppText></Pressable>
+        <Pressable style={{minHeight:48,justifyContent:'center'}} onPress={()=>router.push('/saved-routes')}><AppText accent>เส้นทางที่บันทึก</AppText></Pressable>
+      </View>
     </PreviewPage>
   );
 }
@@ -194,7 +209,7 @@ export function HistoryPreview() {
   const router = useRouter();
   const { colors, dark } = useAppTheme();
   const [filter, setFilter] = useState(2);
-  const data = summary(filter);
+  const data = summary(filter, useSettings().settings.vehicle);
   return (
     <PreviewPage title="ประวัติการเดินทาง" icon="calendar" subtitle={messages.preview}>
       <Filters labels={["วันนี้", "สัปดาห์นี้", "เดือนนี้", "ทั้งหมด"]} active={filter} onChange={setFilter} />
@@ -239,59 +254,31 @@ export function HistoryPreview() {
   );
 }
 
-const settings: readonly (readonly [IconName, string, string])[] = [
-  ['drive', 'ข้อมูลรถยนต์', 'Toyota Camry Hybrid'],
-  ['road', 'รูปแบบการขับรถ', 'เน้นขับง่าย · หลีกเลี่ยงทางด่วน'],
-  ['layers', 'ระบบอัตโนมัติ', 'การเชื่อมต่อรถ'],
-  ['sound', 'การแจ้งเตือนด้วยเสียง', 'ภาษาไทย'],
-  ['moon', 'ธีมและการแสดงผล', ''],
-  ['shield', 'ความเป็นส่วนตัว', 'ข้อมูลอยู่ในเครื่อง'],
-  ['wallet', 'สำรองและกู้คืนข้อมูล', ''],
-];
-
-const themeOptions = [
-  ['light', 'โหมดสว่าง'],
-  ['dark', 'โหมดมืด'],
-  ['system', 'ตามระบบ'],
+const settings = [
+  ['drive', 'ข้อมูลรถยนต์', '/vehicle-settings'],
+  ['road', 'รูปแบบการขับรถ', '/driving-profile'],
+  ['layers', 'ระบบอัตโนมัติ', '/automation'],
+  ['sound', 'การแจ้งเตือนด้วยเสียง', '/voice-settings'],
+  ['moon', 'ธีมและการแสดงผล', '/appearance'],
+  ['shield', 'ความเป็นส่วนตัว', '/privacy-backup'],
+  ['wallet', 'สำรองและกู้คืนข้อมูล', '/privacy-backup'],
 ] as const;
 
-function ThemeSelector() {
-  const { colors, radius, touchTarget, typography } = useAppTheme();
-  const { mode, setMode } = useThemePreference();
-  return (
-    <View style={row}>
-      {themeOptions.map(([value, label]) => (
-        <Pressable
-          key={value}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: mode === value }}
-          onPress={() => setMode(value)}
-          style={{
-            flex: 1, minHeight: touchTarget, borderRadius: radius.small,
-            alignItems: 'center', justifyContent: 'center',
-            backgroundColor: mode === value ? colors.primaryPressed : colors.surfaceSecondary,
-          }}>
-          <Text style={{ fontSize: typography.label, color: mode === value ? colors.drivingText : colors.text }}>
-            {label}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 export function ProfilePreview() {
-  const { colors, touchTarget, dark } = useAppTheme();
+  const plan = usePlan();
+  const router = useRouter();
+  const { colors, touchTarget } = useAppTheme();
   const { mode } = useThemePreference();
-  const [appearance, setAppearance] = useState(false);
-  useEffect(() => {
-    if (Platform.OS === 'android' && !appearance) {
-      // Android restores the dialog's original window flags after dismissal.
-      const timer = setTimeout(() => StatusBar.setBarStyle(dark ? 'light-content' : 'dark-content'), 350);
-      return () => clearTimeout(timer);
-    }
-  }, [appearance, dark]);
-  const planned = (title: string) => Alert.alert(title, messages.pending);
+  const { vehicle, voice, detection } = useSettings().settings;
+  const details = {
+    drive: vehicle.name,
+    road: 'เน้น' + styles[plan.style] + avoid.map((label, i) => plan.flags[i] ? ' · หลีกเลี่ยง' + label : '').join(''),
+    layers: detection ? 'ตรวจจับการเดินทาง · จำลอง' : 'ปิดการตรวจจับ',
+    sound: voice ? 'ภาษาไทย' : 'ปิดเสียง',
+    moon: themes.find(([value]) => value === mode)?.[1],
+    shield: 'ข้อมูลอยู่ในเครื่อง',
+    wallet: '',
+  };
   return (
     <PreviewPage title="โปรไฟล์" icon="gear" subtitle={messages.preview}>
       <View style={row}>
@@ -300,10 +287,10 @@ export function ProfilePreview() {
           <Image source={require('../icons/drive.png')} style={{ width: 66, height: 66, tintColor: colors.accentText }} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText size="heading">Toyota Camry{ '\n' }Hybrid 2014</AppText>
+          <AppText size="heading">{vehicle.name.replace('Camry Hybrid', 'Camry\nHybrid')} {vehicle.year}</AppText>
           <AppText muted>รถส่วนตัวของคุณ</AppText>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="แก้ไขรถยนต์" onPress={() => planned('ข้อมูลรถยนต์')}
+        <Pressable accessibilityRole="button" accessibilityLabel="แก้ไขรถยนต์" onPress={() => router.push('/vehicle-settings')}
           style={{ minWidth: touchTarget, minHeight: touchTarget, alignItems: 'center', justifyContent: 'center' }}>
           <AppText accent size="heading">✎</AppText>
         </Pressable>
@@ -323,29 +310,18 @@ export function ProfilePreview() {
           ))}
       </View>
       <SurfaceCard>
-        {settings.map(([icon, title, detail]) => (
-          <Pressable key={title} accessibilityRole="button" onPress={() => icon === 'moon' ? setAppearance(true) : planned(title)}
+        {settings.map(([icon, title, path]) => (
+          <Pressable key={title} accessibilityRole="button" onPress={() => router.push(path)}
             style={{ ...row, minHeight: 52, paddingHorizontal: 8, borderBottomWidth: 1, borderColor: colors.border }}>
             <Icon name={icon} />
             <View style={{ flex: 1 }}>
               <AppText size="card">{title}</AppText>
-              {icon === 'moon' ? (
-                <AppText size="label" muted>{themeOptions.find(([value]) => value === mode)?.[1]}</AppText>
-              ) : detail !== '' && <AppText size="label" muted>{detail}</AppText>}
+              {details[icon] && <AppText size="label" muted>{details[icon]}</AppText>}
             </View>
             <AppText size="heading">›</AppText>
           </Pressable>
         ))}
       </SurfaceCard>
-      <Modal transparent visible={appearance} onRequestClose={() => setAppearance(false)}>
-        <View style={{ flex: 1, backgroundColor: colors.text + '40', justifyContent: 'center', padding: 20 }}>
-          <GlassSurface variant="glassElevated" style={{ padding: 20, gap: 16 }}>
-            <AppText size="heading">ธีมและการแสดงผล</AppText>
-            <ThemeSelector />
-            <GlassButton label="ปิด" onPress={() => setAppearance(false)} />
-          </GlassSurface>
-        </View>
-      </Modal>
     </PreviewPage>
   );
 }

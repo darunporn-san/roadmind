@@ -1,6 +1,14 @@
 # RoadMind Roadmap
 
-Status: Phase 0 proposal. Work only one approved phase at a time; finishing a phase does not authorize the next.
+Phase 2 and Phase 3 are closed. Design Freeze is active. Phase 4 is authorized for synthetic tracking first. See the [checkpoint](overnight-audit/progress.md).
+
+## Phase 2 UI order
+
+The user reopened 2F. All five settings screens have functional and visual evidence. User approved the current implementation.
+
+- 2G-1 — Hub, RM-26–29, point detail and provisional lesson viewer. Implementation and emulator checks recorded in [testing](testing.md). Visual approval received.
+- 2G-2 — RM-30 destination, RM-31 parking and RM-32 rehearsal. Implemented and approved.
+- 2G-3 — RM-33 departure, RM-34 cost and RM-35 progress. Authorized with 2G-2 pending. Implemented, compared and approved. See [testing](testing.md). The current lesson viewer is approved.
 
 ## Phase sequence and gates
 
@@ -30,7 +38,7 @@ MVP = Phases 1–5. Road intelligence begins in Phase 6. Background tracking is 
 - **Phase 8** Add RM-27–32 in the hub. Start with ordered checkpoints and rehearsal, then verified junction, destination, parking and imagery sources. Gate each source on coverage, rights and availability. No live lane guidance.
 - **Phase 12** Verify supported behavior on physical devices before production claims.
 
-Use the [registry](design/screen-registry.md) for design coverage. Visual Learning Detail requires approval before implementation. Phase 2B remains gated.
+Use the [registry](design/screen-registry.md) for design coverage. Visual Learning Detail has a provisional viewer and awaits a dedicated design review.
 
 ## Android Emulator setup plan (execute only in Phase 1)
 

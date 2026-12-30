@@ -1,0 +1,106 @@
+[
+  {
+    "id": "city",
+    "n": 3,
+    "m": "22.239",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "traffic",
+    "n": 5,
+    "m": "22.239",
+    "ms": 4000,
+    "flags": "start,movement,stationary",
+    "parity": true
+  },
+  {
+    "id": "highway",
+    "n": 3,
+    "m": "66.717",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "frontage",
+    "n": 3,
+    "m": "26.645",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "elevated",
+    "n": 3,
+    "m": "22.239",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "turn",
+    "n": 3,
+    "m": "22.239",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "detour",
+    "n": 3,
+    "m": "21.954",
+    "ms": 2000,
+    "flags": "start,movement",
+    "parity": true
+  },
+  {
+    "id": "stationary",
+    "n": 3,
+    "m": "0.000",
+    "ms": 2000,
+    "flags": "start,stationary",
+    "parity": true
+  },
+  {
+    "id": "loss",
+    "n": 3,
+    "m": "11.120",
+    "ms": 1000,
+    "flags": "start,movement,gap",
+    "parity": true
+  },
+  {
+    "id": "inaccurate",
+    "n": 3,
+    "m": "0.000",
+    "ms": 1000,
+    "flags": "start,uncertain",
+    "parity": true
+  },
+  {
+    "id": "duplicate",
+    "n": 3,
+    "m": "11.120",
+    "ms": 1000,
+    "flags": "start,movement,duplicate",
+    "parity": true
+  },
+  {
+    "id": "jump",
+    "n": 4,
+    "m": "33.359",
+    "ms": 3000,
+    "flags": "start,movement,jump",
+    "parity": true
+  },
+  {
+    "id": "long",
+    "n": 3601,
+    "m": "120090.687",
+    "ms": 3600000,
+    "flags": "start,movement",
+    "parity": true
+  }
+]

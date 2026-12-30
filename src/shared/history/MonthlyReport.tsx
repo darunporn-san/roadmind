@@ -1,3 +1,4 @@
+import { useSettings } from '../settings/state';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Filters } from '../components/DesignPreview';
@@ -10,7 +11,7 @@ import { monthlyReport } from './records';
 
 export function MonthlyReport() {
   const [filter, setFilter] = useState(0);
-  const data = monthlyReport(filter);
+  const data = monthlyReport(filter, useSettings().settings.vehicle);
   const { colors } = useAppTheme();
   const total = data.fuel + data.toll;
   return <Page title="รายงานรายเดือน" subtitle="ธันวาคม 2569" active="history">

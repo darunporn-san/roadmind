@@ -1,3 +1,5 @@
+import { SettingsProvider } from '@/shared/settings/state';
+import { PlanningProvider } from '@/shared/planning/state';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -7,7 +9,7 @@ import { TripProvider } from '@/shared/intelligence/TripState';
 import { GlassProvider } from '@/shared/components/GlassSurface';
 
 export default function RootLayout() {
-  return <AppThemeProvider><TripProvider><GlassProvider><ThemedLayout /></GlassProvider></TripProvider></AppThemeProvider>;
+  return <AppThemeProvider><SettingsProvider><PlanningProvider><TripProvider><GlassProvider><ThemedLayout /></GlassProvider></TripProvider></PlanningProvider></SettingsProvider></AppThemeProvider>;
 }
 
 function ThemedLayout() {

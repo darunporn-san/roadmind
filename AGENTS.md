@@ -4,6 +4,10 @@ Use one primary agent. Read [progress](docs/progress.md) and [handoff](docs/hand
 
 ## Permanent Visual Design Lock
 
+After explicit Phase 2 approval, enforce the [UI freeze](docs/design-freeze.md). Preserve approved layouts, hierarchy, navigation, tokens, typography, spacing, card proportions, maps, icons, radii, glass and both themes. Replace mocks incrementally. Use existing components for loading, empty, error, permission and offline states. Document the reason and affected screens for significant changes, obtain approval before redesign and verify affected views after integration.
+
+For every UI phase, compare actual Android Emulator screenshots with each individual approved design reference. Record visual verification separately from functional completion. Correct significant visual differences before requesting user approval.
+
 For every phase, use the relevant approved [design images](docs/design/) as the visual source of truth. Follow the [design system](docs/design-system.md) and [screen registry](docs/design/screen-registry.md). Reuse approved tokens and shared components. Preserve layouts and navigation. Any redesign, including shared elements, requires explicit user approval.
 
 ## Scope and approvals

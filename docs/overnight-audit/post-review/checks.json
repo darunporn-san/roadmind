@@ -1,0 +1,28 @@
+{
+  "views": 39,
+  "links": 118,
+  "missing": [],
+  "sources": 1299,
+  "modules": [
+    "/src/core/tracking/session.ts",
+    "/src/core/location/foreground.ts",
+    "/src/core/tracking/engine.ts",
+    "/src/core/location/sample.ts",
+    "/src/core/tracking/sqlite.ts",
+    "/src/core/tracking/recovery.ts",
+    "/src/app/gps-simulator.tsx"
+  ],
+  "markers": {
+    "GPS Simulator": false,
+    "Invalid replay interval": false,
+    "Capture order reversed": false,
+    "เริ่มจำลองการเดินทาง": false,
+    "watchPositionAsync": true,
+    "active-trip.db": true
+  },
+  "redirect": [
+    "null:(0,n().createElement)(r(d[9]).Redirect,{href:p})}}}function b(t,n){var o={}",
+    ",u.useState)(35);return(0,n.jsx)(t.Redirect,{href:\"/history\"})}},1247,[601,50,30"
+  ],
+  "asset": "58.0.21"
+}

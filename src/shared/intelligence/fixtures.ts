@@ -1,3 +1,5 @@
+import { vehicle, fuelCost } from '../settings/vehicle';
+export { vehicle, fuelCost };
 import { sampleTrips } from '../coreFixtures';
 
 export type Trip = (typeof sampleTrips)[number];
@@ -25,19 +27,17 @@ export type TripExpense = {
   tripId: number; fuel: number; toll: number; total: number; status: 'estimated' | 'confirmed';
 };
 
-export const vehicle = { kmPerLitre: 12.2, bahtPerLitre: 35 };
-export const fuelCost = (distance: number) => distance / vehicle.kmPerLitre * vehicle.bahtPerLitre;
-export function expenseFor(trip: Trip): TripExpense {
-  const fuel = fuelCost(trip.distance);
+export function expenseFor(trip: Trip, car = vehicle): TripExpense {
+  const fuel = fuelCost(trip.distance, car);
   const toll = trip.id === 0 || trip.id === 1 ? 40 : 0;
   return { tripId: trip.id, fuel, toll, total: fuel + toll, status: 'estimated' };
 }
 export const money = (value: number) => '฿' + value.toLocaleString('th-TH', { maximumFractionDigits: 2 });
 export const dateLabel = (day: number) => day + ' ธ.ค. 2569';
 
-export function expenses(period: number) {
+export function expenses(period: number, car = vehicle) {
   const trips = sampleTrips.filter(trip => period === 0 || trip.day >= (period === 1 ? 23 : 29));
-  const entries = trips.map(expenseFor);
+  const entries = trips.map(trip => expenseFor(trip, car));
   const fuel = entries.reduce((sum, entry) => sum + entry.fuel, 0);
   const toll = entries.reduce((sum, entry) => sum + entry.toll, 0);
   const weeks = [0, 1, 2, 3].map(week => trips.reduce((sum, trip, index) =>
@@ -116,5 +116,5 @@ export const routeTrips: FrequentRouteTrip[] = sampleTrips.map(trip => ({
   tripId: trip.id, routeId: trip.id === 2 ? 'mall' : trip.id === 3 ? 'alternative' :
     trip.name.startsWith(work.name) ? 'home' : 'work',
 }));
-export const routeExpense = (route: FrequentRoute) => fuelCost(route.averageKm) + route.toll;
+export const routeExpense = (route: FrequentRoute, car = vehicle) => fuelCost(route.averageKm, car) + route.toll;
 export const activePath: MapPoint[] = [[62, 18], [53, 35], [39, 45], [47, 58], [50, 72]];

@@ -12,17 +12,18 @@ import { useAppTheme } from '../theme/useAppTheme';
 import { type MapPoint, type Trip } from './fixtures';
 
 const destinations = { index: '/', drive: '/drive', routes: '/routes', history: '/history', profile: '/profile' } as const;
-export function Page({ children, title, active, subtitle }: PropsWithChildren<{
-  title: string; active: keyof typeof tabs; subtitle?: string;
+export function Page({ children, title, active, subtitle, header, backdrop }: PropsWithChildren<{
+  title: string; active: keyof typeof tabs; subtitle?: string; header?: React.ReactNode; backdrop?: React.ReactNode;
 }>) {
   const router = useRouter();
   const style = useTabStyle();
   const { colors } = useAppTheme();
   return (
     <Screen tabbed style={{ padding: 0 }}>
+      {backdrop}
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 10 }}>
-        <View style={row}>
+        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: header ? 6 : 10 }}>
+        {header ?? <View style={row}>
           <Pressable accessibilityRole="button" accessibilityLabel="ย้อนกลับ" onPress={() => router.back()}
             style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <AppText size="title">‹</AppText>
@@ -31,7 +32,7 @@ export function Page({ children, title, active, subtitle }: PropsWithChildren<{
             <AppText size="title">{title}</AppText>
             <AppText size="label" muted>{subtitle ? subtitle + ' · ' : ''}ข้อมูลจำลอง</AppText>
           </View>
-        </View>
+        </View>}
         {children}
       </ScrollView>
       <View style={[style.tabBarStyle, { flexDirection: 'row' }]}>

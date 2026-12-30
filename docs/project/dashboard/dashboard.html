@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoadMind · Project dashboard</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--panel:white;--ink:#172442;--muted:#596981;--line:#dbe3ee;--blue:#235ac4;--green:#077465;--red:#ad461b}
+:root.dark{color-scheme:dark;--bg:#121a29;--panel:#1d283a;--ink:#efefff;--muted:#bdd0e7;--line:#39465e;--blue:#9bbcff;--green:#5cddbd;--red:#ffab86}
+*{box-sizing:border-box}body{margin:auto;max-width:1650px;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui;padding:16px 3vw}
+header,nav,.bar,.stats{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}h1,h2,h3,p{margin:0 0 8px}h1{font-size:23px;letter-spacing:-.7px;margin:0}h2{font-size:19px}h3{font-size:16px}
+small,footer{color:var(--muted)}button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel)}
+button,select{cursor:pointer}button:hover,button[aria-current=true],a{color:var(--blue)}button[aria-current=true]{border-color:var(--blue)}nav{margin:14px 0}nav button{background:none;font-weight:600}
+.stats{gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stats div{background:var(--panel);flex:1 1 100px;padding:12px}.stats strong{display:block;font-size:21px}.stats div:first-child{flex:2 1 205px}
+.good{color:var(--green)}.warn{color:var(--red)}.bar{padding:11px}input{flex:1;min-width:140px}
+#map,article,dialog{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#map:fullscreen{display:flex;flex-direction:column}#map:fullscreen #view{flex:1}
+#view{height:65vh;overflow:hidden;touch-action:none;cursor:grab;position:relative;background:radial-gradient(var(--line) 1px,transparent 1px) 0 0/18px 18px,var(--bg)}
+#world{position:absolute;transform-origin:0 0;user-select:none}canvas,.card,.group{position:absolute}.group{font-weight:700;color:var(--muted);font-size:19px}
+.card{width:180px;height:340px;text-align:left;padding:10px;box-shadow:0 4px 12px #10214510;border-radius:14px}
+.card img,.missing{height:230px;width:100%;object-fit:contain;background:var(--bg);border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.card b{display:block;line-height:1.2;margin:5px 0}.card.gap{border:2px dashed var(--red)}
+.legend{padding:9px 14px;font-size:12px}article{padding:18px;margin:10px 0;overflow-wrap:anywhere}article button{margin:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}.grid article{margin:0}
+dialog{padding:20px;color:inherit;width:min(580px,95vw);max-height:90vh;overflow:auto}dialog::backdrop{background:#101b3890}dialog img{height:320px;max-width:100%;object-fit:contain;display:block;margin:auto}
+footer{padding-top:18px;overflow-wrap:anywhere}.right{float:right}
+@media(max-width:640px){body{padding:10px}.stats div{padding:8px}.stats strong{font-size:17px}nav button{padding:5px}#view{height:60vh}}
+</style>
+<header><h1>Road<span style="color:var(--blue)">Mind</span> <small> / Project dashboard</small></h1><button id="theme">Light / dark</button></header>
+<div class="stats" id="stats"></div>
+<nav id="nav"></nav>
+<section id="map">
+<div class="bar">
+<input type="search" id="query" placeholder="Search screens or IDs" aria-label="Search screens">
+<select id="group" aria-label="Group by"><option value="phase">By phase</option><option value="feature">By feature</option></select>
+<select id="filter" aria-label="Filter screens"><option value="">All screens</option><option>mock</option><option>implemented</option><option>approved</option><option>pending</option><option>DEFERRED_BY_USER</option><option value="gap">Navigation gaps</option></select>
+<select id="focus" aria-label="Focus navigation"><option value="">All connections</option></select>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="reset">Reset</button><button id="full">Fullscreen</button>
+</div>
+<div id="view"><div id="world"></div></div>
+<div class="legend"><b id="count"></b> · Drag to pan · Scroll to zoom · <span class="good">Green verified</span> · <span style="color:var(--blue)">Blue documented / unverified</span> · <span class="warn">Orange blocked or missing</span> · Select a screen for its links</div>
+</section>
+<main id="content" hidden></main>
+<dialog id="detail"></dialog>
+<footer id="meta"></footer>
+<script>
+const data = /*DATA*/;
+const by = id=>document.getElementById(id);
+const {screens,links,phases,issues}=data;
+const ids=Object.keys(screens);
+for(const id of ids)by('focus').add(new Option(id+' · '+screens[id].name,id));
+const esc = value=>String(value??'Unknown').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const file = name=>'../../../'+name;
+const anchor=(name,label)=>'<a href="'+esc(file(name))+'" target="_blank">'+esc(label||name)+'</a>';
+const screenButton=id=>'<button data-id="'+esc(id)+'">'+esc(id)+'</button>';
+const article=(title,body)=>'<article><h3>'+esc(title)+'</h3>'+body+'</article>';
+const grid=items=>'<div class="grid">'+items.join('')+'</div>';
+const names=Object.fromEntries(data.requirements);
+const approved=ids.filter(id=>screens[id].approval==='approved').length;
+const count=status=>ids.filter(id=>screens[id].implementation===status).length;
+by('stats').innerHTML=[
+ [data.currentPhase,data.gate.replaceAll('_',' ')],[approved+' / '+ids.length,'Visually approved'],[ids.length,'Screens'],[data.requirements.length,'Features'],[count('implemented'),'Implemented'],[count('mock'),'Mock UI'],[ids.filter(id=>screens[id].verification==='verified').length,'Verified screens'],[ids.filter(id=>screens[id].approval==='pending').length,'Pending review']
+].map(([v,t])=>'<div><strong>'+esc(v)+'</strong><small>'+esc(t)+'</small></div>').join('');
+by('meta').innerHTML='Updated '+esc(data.date)+' · Verified Git base <code>'+esc(data.lastVerifiedRevision)+'</code> · Includes local changes · '+anchor('docs/progress.md','Progress')+' · '+anchor('docs/handoff.md','Handoff');
+const actions={'RM-02/RM-11':'Stop','RM-10/RM-11':'Stop','RM-12/RM-13':'Replay','RM-12/RM-11':'Summary','RM-11/RM-35':'Trip progress','RM-06/RM-35':'Plan progress','RM-18/Hub':'Prepare','RM-17/Hub':'Prepare','Hub/RM-35':'Progress card','RM-04/RM-15':'Dev simulator','RM-28/Point detail':'Select point','RM-27/Lesson detail':'Select lesson'};
+const verified=new Set(['RM-17/Hub','RM-08/RM-18','RM-35/RM-17','RM-02/RM-11','RM-10/RM-11','RM-12/RM-13','RM-11/RM-35','RM-06/RM-35']);
+const edges=links.map(link=>{
+ const key=link.from+'/'+link.to;
+ return {...link,label:actions[key]||'Open '+screens[link.to].name,state:link.status==='blocked'?'blocked':verified.has(key)?'verified':'unverified'};
+});
+const reach=new Set(ids.filter(id=>screens[id].entry==='root'));
+for(const id of reach) for(const e of edges) if(e.from===id&&e.state!=='blocked') reach.add(e.to);
+const gaps=ids.filter(id=>!reach.has(id)||edges.some(e=>e.state==='blocked'&&[e.from,e.to].includes(id)));
+const missing='<span class="missing">Screenshot unavailable</span>';
+const image=s=>s.screenshot?'<img draggable="false" src="'+esc(file(s.screenshot))+'" alt="'+esc(s.name)+'">':missing;
+document.addEventListener('error',event=>{if(event.target.tagName==='IMG')event.target.outerHTML=missing},true);
+const line=e=>'<p>'+screenButton(e.from)+' → '+screenButton(e.to)+' '+esc(e.label)+' · <span class="'+(e.state==='blocked'?'warn':e.state==='verified'?'good':'')+'">'+e.state+'</span> · '+screens[e.to].implementation+'</p>';
+function inspect(id){
+ const s=screens[id];
+ const connections=(key,title)=>'<h3>'+title+'</h3>'+(edges.filter(e=>e[key]===id).map(line).join('')||'<p>None recorded</p>');
+ const d=by('detail');
+ d.innerHTML='<button class="right" id="close">Close</button><h2>'+esc(id+' · '+s.name)+'</h2><p>'+esc([s.phase,s.feature,s.implementation,s.verification,s.approval].join(' · '))+'</p>'+image(s)+
+ '<p>'+anchor(s.source)+'<br>'+esc(s.route)+(s.selector?'?screen='+esc(s.selector):'')+'</p><p>'+anchor(s.reference,'Design')+' · '+anchor(s.comparison,'Comparison')+' · '+anchor(s.evidence,'Tests')+'</p>'+
+ connections('to','Incoming')+connections('from','Outgoing');
+ by('close').onclick=()=>d.close();
+ if(!d.open)d.showModal();
+ d.scrollTop=0;
+}
+document.addEventListener('click',e=>{const id=e.target.closest('[data-id]')?.dataset.id;if(id)inspect(id)});
+const view=by('view'),world=by('world');
+let x=0,y=0,z=1,width,height,drag,skipClick=false;
+function transform(){world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'}
+function zoom(f,px=view.clientWidth/2,py=view.clientHeight/2){
+ const next=Math.max(.07,Math.min(2,z*f));
+ x=px-(px-x)*next/z;y=py-(py-y)*next/z;z=next;transform();
+}
+function fit(){z=Math.min(1,view.clientWidth/width,view.clientHeight/height);x=(view.clientWidth-width*z)/2;y=0;transform()}
+function draw(){
+ const query=by('query').value.toLowerCase(),filter=by('filter').value,group=by('group').value;
+ const focus=by('focus').value;
+ const selected=ids.filter(id=>{
+ if(focus && id!==focus && !edges.some(e=>e.from===focus&&e.to===id||e.to===focus&&e.from===id))return false;
+ const s=screens[id];
+ return (id+' '+s.name+' '+s.phase+' '+s.feature).toLowerCase().includes(query)&&
+ (!filter||s.implementation===filter||s.approval===filter||filter==='gap'&&gaps.includes(id));
+ });
+ const groups=Object.groupBy(selected,id=>screens[id][group]||'Development');
+ const positions={};
+ let cards='',row=0;
+ width=340;
+ for(const [key,list] of Object.entries(groups)){
+  cards+='<div class="group" style="left:32px;top:'+row+'px">'+esc(key+(names[key]?' · '+names[key]:''))+'</div>';
+  list.forEach((id,i)=>{
+   const s=screens[id],left=32+i*280,top=row+54;
+   positions[id]={left,top};
+   cards+='<button data-id="'+esc(id)+'" class="card '+(gaps.includes(id)?'gap':'')+'" style="left:'+left+'px;top:'+top+'px">'+
+   '<small>'+esc(id)+' · '+esc(s.phase)+'</small>'+image(s)+'<b>'+esc(s.name)+'</b><small>'+s.implementation+' · '+s.approval+'</small></button>';
+  });
+  width=Math.max(width,list.length*280+50);row+=490;
+ }
+ height=Math.max(100,row);
+ const visible=edges.filter(e=>positions[e.from]&&positions[e.to]&&(!focus||e.from===focus||e.to===focus));
+ by('count').textContent=selected.length+' screens · '+visible.length+' links';
+ world.innerHTML='<canvas width="'+width+'" height="'+height+'"></canvas>'+(cards||'<p>No matching screens</p>');
+ const ctx=world.firstChild.getContext('2d'),styles=getComputedStyle(document.documentElement);
+ const color=k=>styles.getPropertyValue('--'+k);
+ const labels=[];
+ visible.forEach((e,i)=>{
+  const a=positions[e.from],b=positions[e.to],dir=a.left<b.left?1:-1;
+  const start=[a.left+(dir>0?180:0),a.top+80+(i*31)%220];
+  const end=[b.left+(dir>0?0:180),b.top+80+(i*43)%220];
+  const lane=a.top+352+(i%5)*17;
+  const u=start[0]+dir*(12+i%5*6),v=end[0]-dir*(12+i%5*6);
+  const tone=color(e.state==='blocked'?'red':e.state==='verified'?'green':'blue');
+  ctx.strokeStyle=tone;ctx.lineWidth=2;ctx.setLineDash(e.state==='verified'?[]:[6,4]);
+  ctx.beginPath();[start,[u,start[1]],[u,lane],[v,lane],[v,end[1]],end].forEach(([px,py])=>ctx.lineTo(px,py));ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle=tone;ctx.beginPath();ctx.moveTo(...end);
+  ctx.lineTo(end[0]-dir*10,end[1]-5);ctx.lineTo(end[0]-dir*10,end[1]+5);ctx.fill();
+  labels.push([e.label,Math.max(100,u),lane,tone]);
+ });
+ ctx.font='bold 12px system-ui';
+ for(const [label,u,lane,tone] of labels){
+  const w=ctx.measureText(label).width+10;
+  ctx.fillStyle=color('panel');ctx.fillRect(u-w/2,lane-8,w,16);
+  ctx.fillStyle=tone;ctx.fillText(label,u-w/2+5,lane+4);
+ }
+ z=Math.min(1,Math.max(.58,view.clientWidth/Math.min(width,1450)));x=8;y=0;transform();
+}
+view.onpointerdown=e=>{drag={x:e.clientX-x,y:e.clientY-y};skipClick=false};
+view.onpointermove=e=>{
+ if(!drag)return;
+ if(!skipClick&&Math.hypot(e.clientX-x-drag.x,e.clientY-y-drag.y)<5)return;
+ skipClick=true;view.setPointerCapture(e.pointerId);x=e.clientX-drag.x;y=e.clientY-drag.y;transform();
+};
+window.addEventListener('pointerup',()=>drag=null);
+view.onpointercancel=()=>drag=null;
+view.addEventListener('click',e=>{if(skipClick&&e.detail)e.stopPropagation()},true);
+view.onwheel=e=>{e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)};
+by('plus').onclick=()=>zoom(1.25);by('minus').onclick=()=>zoom(.8);by('fit').onclick=fit;
+by('reset').onclick=()=>{by('query').value=by('filter').value=by('focus').value='';by('group').value='phase';draw()};
+by('focus').onchange=()=>{by('query').value=by('filter').value='';draw();if(by('focus').value)fit()};
+by('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():by('map').requestFullscreen();
+by('query').oninput=by('group').onchange=by('filter').onchange=draw;
+const root=document.documentElement;
+root.classList.toggle('dark',matchMedia('(prefers-color-scheme:dark)').matches);
+by('theme').onclick=()=>{root.classList.toggle('dark');draw()};
+undefined
+const approvals=data.pendingApprovals.map(id=>id+' · review').join(' / ');
+const issuesList=()=>data.audit.map(([id,priority,status,detail])=>article(id+' · '+priority+' · '+status,esc(detail)));
+const phasesList=()=>data.milestones.map(([id,scope])=>{
+ const phase=phases[id];
+ return article(id+' · '+phase.status,esc(scope)+'<p>'+ (phase.visual?anchor(phase.visual,'Comparisons'):'')+'</p>');
+});
+const journeys=[
+ ['App launch · tab entry',['RM-01']],
+ ['Drive · stop and review',['RM-02','RM-11','RM-35']],
+ ['Active trip · stop',['RM-10','RM-11']],
+ ['Settings · appearance',['RM-05','RM-24']],
+ ['Backup and restore',['RM-05','RM-25']],
+ ...Object.entries(data.flows)
+];
+const sections={
+ 'Screen flow':null,
+ Overview:()=>grid([
+ article('Visual progress',approved+' of '+ids.length+' screens approved · '+Math.round(approved/ids.length*100)+'%<p>Phase 2 remains open. '+esc(data.gate)+'</p>'),
+ article('Pending approvals',esc(approvals)+'<p>Review the provisional lesson viewer and remaining visual decisions.</p>'),
+ article('Next actions',data.nextTasks.map(t=>'<p>'+esc(t)+'</p>').join('')),
+ article('Blockers',esc(issues.design?.summary||'')+'<p>H05–H07 resolved. Phase 2 closure awaits approval.</p>'),
+ article('Navigation coverage',reach.size+' reachable from recorded tabs · '+(ids.length-reach.size)+' unreachable in snapshot<p>'+gaps.map(screenButton).join('')+'</p>'),
+ article('Evidence',anchor('docs/phase-2-final-resolution.md','Final review')+' · '+anchor('docs/phase-2h-audit.md','Audit')+' · '+anchor('docs/testing.md','Functional checks')+' · '+anchor('docs/design/screen-registry.md','Registry'))
+ ]),
+ Roadmap:()=>article('Next gate',esc(data.nextTasks[0])+'<p>Phase 3 depends on Phase 2 closure and separate authorization.</p>')+
+ '<h2>Phase milestones</h2>'+grid(phasesList())+'<h2>Development phases</h2>'+grid(data.roadmap.map(([id,scope,dependency,exit])=>
+ article('Phase '+id+' · '+data.roadmap[id].status,esc(scope)+'<p>Requires '+esc(dependency)+'</p><small>Exit criteria · '+esc(exit)+'</small>'))),
+ Features:()=>grid(data.requirements.map(([id,name])=>{
+ const f=data.features[id],list=f?.screens||[];
+ const summary=field=>Object.entries(Object.groupBy(list,key=>screens[key][field])).map(([value,items])=>items.length+' '+value).join(' · ');
+ const related=data.audit.filter(row=>list.some(key=>row[3].includes(key))).map(row=>row[0]);
+ if(list.includes('Lesson detail'))related.push('Design pending');
+ return article(id+' · '+name,'Requirement · '+(f?f.status:'planned')+'<p>'+list.map(screenButton).join('')+'</p>'+
+ (list.length?['design','implementation','verification','approval'].map(k=>'<p>'+k+' · '+esc(summary(k))+'</p>').join(''):'No mapped screen or test evidence')+
+ '<small>Issues · '+esc(related.join(', ')||'None linked')+'</small>');
+ })),
+ 'User flows':()=>grid(journeys.map(([name,path])=>article(name,path.map(screenButton).join(' → ')+
+ path.slice(1).map((to,i)=>edges.find(e=>e.from===path[i]&&e.to===to)).filter(Boolean).map(line).join('')+
+ (path.length===1?'<p>Root tab · launch transition unverified</p>':name==='Backup and restore'?'<p>Settings entry only. Backup and restore operations unverified.</p>':'')))),
+ Architecture:()=>article('Documented architecture',anchor('docs/architecture.md','Architecture reference')+'<p>Screens → shared components → local state → provider interfaces → storage and native integrations</p>')+
+ grid(data.architecture.map(([name,choice,notes])=>article(name,esc(choice)+'<p>'+esc(notes)+'</p>'))),
+ Issues:()=>article('Review before the next phase',esc(approvals)+'<p>'+esc(data.nextTasks[0])+'</p>'+edges.filter(e=>e.state==='blocked').map(line).join(''))+
+ grid([...issuesList(),...Object.entries(issues).filter(([id])=>id==='design').map(([id,item])=>article('Blocked · '+id,esc(item.summary))),
+ ...data.requirements.filter(([id])=>!data.features[id]).map(([id,name])=>article(id+' · '+name,'No mapped implementation evidence'))])
+};
+function show(name){
+ by('map').hidden=name!=='Screen flow';
+ by('content').hidden=!by('map').hidden;
+ by('content').innerHTML=sections[name]?.()||'';
+ for(const button of by('nav').children)button.setAttribute('aria-current',button.textContent===name);
+ if(!by('map').hidden)draw();
+}
+for(const name of Object.keys(sections)){
+ const button=document.createElement('button');button.textContent=name;button.onclick=()=>show(name);
+ by('nav').append(button);
+}
+show('Screen flow');
+</script>
+</html>

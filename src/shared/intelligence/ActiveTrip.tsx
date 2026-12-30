@@ -8,6 +8,7 @@ import { useAppTheme } from '../theme/useAppTheme';
 import { activePath } from './fixtures';
 import { MapLabel, MockMap, Page } from './Parts';
 import { useTrip } from './TripState';
+import { GlassButton } from '../components/Controls';
 
 export function ActiveTrip() {
   const { colors } = useAppTheme();
@@ -28,12 +29,12 @@ export function ActiveTrip() {
       <View style={{ backgroundColor: colors.drivingPanel, borderRadius: 18, padding: 14, ...row }}>
         <Icon name="arrow" color={colors.drivingText} />
         <View>
-          <Text style={{ color: colors.drivingText, fontWeight: '700', fontSize: 19 }}>ถนนสุขาภิบาล 5</Text>
-          <Text style={{ color: colors.drivingText }}>GPS จำลอง · {status}</Text>
+          <Text style={{ color: colors.drivingText, fontWeight: '700', fontSize: 19 }}>{trip.live ? trip.status : 'ถนนสุขาภิบาล 5'}</Text>
+          <Text style={{ color: colors.drivingText }}>{trip.live ? status : 'GPS จำลอง · ' + status}</Text>
         </View>
       </View>
-      <MockMap height={300} paths={stopped ? [] : [{ color: colors.activeRoute, points: activePath }]}
-        marker={stopped ? undefined : activePath.at(-1)} controls>
+      <MockMap height={300} paths={stopped || trip.live ? [] : [{ color: colors.activeRoute, points: activePath }]}
+        marker={stopped || trip.live ? undefined : activePath.at(-1)} controls>
         <MapLabel>เส้นทางจำลอง</MapLabel>
       </MockMap>
       <GlassBottomSheet>
@@ -42,7 +43,7 @@ export function ActiveTrip() {
           <View style={{ flex: 1, gap: 12 }}>
             <View style={row}><Icon name="routes" /><AppText size="heading">{trip.distance}</AppText></View>
             <View style={row}><Icon name="clock" /><AppText size="heading">{trip.duration}</AppText></View>
-            <View style={row}><Icon name="road" /><AppText>สุขาภิบาล 5</AppText></View>
+            <View style={row}><Icon name="road" /><AppText>{trip.live ? 'รอข้อมูลถนน' : 'สุขาภิบาล 5'}</AppText></View>
           </View>
         </View>
       </GlassBottomSheet>
@@ -53,13 +54,17 @@ export function ActiveTrip() {
             <AppText>{trip.action}</AppText>
           </GlassSurface>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { trip.stop(); router.push('/trip-summary'); }} disabled={stopped}
+        <Pressable accessibilityRole="button" onPress={() => {
+          const target = trip.stop();
+          if (target) router.push(target);
+        }} disabled={stopped}
           style={{ ...row, flex: 1, minHeight: 52, backgroundColor: stopped ? colors.disabled : colors.danger,
             justifyContent: 'center', borderRadius: 26 }}>
           <Icon name="stop" color={colors.drivingText} />
           <Text style={{ color: colors.drivingText, fontWeight: '700' }}>จบการเดินทาง</Text>
         </Pressable>
       </View>
+      {trip.live && <GlassButton label="ยกเลิกการเดินทาง" onPress={trip.cancel} />}
     </Page>
   );
 }

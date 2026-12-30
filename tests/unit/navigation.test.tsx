@@ -42,6 +42,22 @@ describe('foundation navigation', () => {
     expect(screen.getByRole('button', { name: 'จบการเดินทาง', disabled: true })).toBeTruthy();
   });
 
+  it('keeps history edits local when previewing a different variant', async () => {
+    const router = await renderRouter('./src/app', { initialUrl: '/preparation?screen=progress&routeId=home' });
+    await fireEvent.press(screen.getByText('แก้ไขเส้นทาง'));
+    await waitFor(() => expect(router.getPathname()).toBe('/route-comparison'));
+    expect(screen.getByText('ที่ทำงาน · หัวหมาก')).toBeTruthy();
+    expect(screen.getByText('35.1 กม. · ทางด่วน ฿40')).toBeTruthy();
+    await fireEvent.press(screen.getByText('33 กม. · ไม่มีทางด่วน'));
+    await waitFor(() => expect(router.getPathname()).toBe('/route-preview'));
+    expect(screen.getByText(/ประหยัด — ที่ทำงาน → บ้าน/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('การเรียนรู้'));
+    await waitFor(() => expect(screen.getByText(/หัวหมาก → ลำลูกกา · ประหยัด/)).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: tabs.routes.title }));
+    await waitFor(() => expect(router.getPathname()).toBe('/routes'));
+    expect(screen.getByText('คุ้นเคย 58 นาที')).toBeTruthy();
+  }, 30000);
+
   it('shares trip controls across Drive and Active Trip', async () => {
     const router = await renderRouter('./src/app', { initialUrl: '/drive' });
     await fireEvent.press(screen.getByRole('button', { name: 'ดูการเดินทางปัจจุบัน' }));

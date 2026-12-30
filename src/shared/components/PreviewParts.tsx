@@ -56,7 +56,10 @@ export function SurfaceCard({ children }: PropsWithChildren) {
 
 export const drivingSheetOverlap = 165;
 
-export function SimulatedMap({ drive = false, comparison = false }: { drive?: boolean; comparison?: boolean }) {
+export function SimulatedMap({ drive = false, comparison = false, labels }: {
+  drive?: boolean; comparison?: boolean;
+  labels?: { origin: string; destination: string; familiar: number; economy: number };
+}) {
   const { colors, dark, radius } = useAppTheme();
   const [muted, setMuted] = useState(false);
   const { toggle } = useContext(GlassMode);
@@ -67,11 +70,11 @@ export function SimulatedMap({ drive = false, comparison = false }: { drive?: bo
         <Image source={dark ? require('../icons/map-dark.png') : require('../icons/map-light.png')}
           style={{ width: "100%", height: "100%" }} resizeMode="stretch" />
       </BlurTargetView>
-      {comparison && <AlternativeRoutes />}
+      {comparison && <AlternativeRoutes familiar={labels?.familiar} economy={labels?.economy} />}
       <View style={{ ...spread, padding: 10, marginTop: drive ? 98 : 0 }}>
         <GlassSurface variant="glassOverlay" blurTarget={ref} style={{ ...row, padding: 6, paddingRight: 12 }}>
           <Icon name="pin" color={colors.accentText} />
-          <AppText size="label">ลำลูกกา</AppText>
+          <AppText size="label">{labels?.origin ?? 'ลำลูกกา'}</AppText>
         </GlassSurface>
         <View style={{ borderRadius: 16, backgroundColor: colors.surface, padding: 6 }}>
           <AppText size="label" muted>แผนที่จำลอง</AppText>
@@ -98,13 +101,13 @@ export function SimulatedMap({ drive = false, comparison = false }: { drive?: bo
         <FloatingActionButton label={messages.toggle} icon="layers" onPress={toggle} />
       </View>
       <GlassSurface variant="glassOverlay" style={{ position: 'absolute', left: 12, bottom: drive ? drivingSheetOverlap + 16 : 12, padding: 8 }}>
-        <AppText size="label">หัวหมาก</AppText>
+        <AppText size="label">{labels?.destination ?? 'หัวหมาก'}</AppText>
       </GlassSurface>
     </View>
   );
 }
 
-function AlternativeRoutes() {
+function AlternativeRoutes({ familiar = 58, economy = 75 }: { familiar?: number; economy?: number }) {
   const { colors } = useAppTheme();
   const paths: { color: string; points: [number, number][] }[] = [
     { color: colors.familiar, points: [[46, 58], [48, 38], [60, 28], [74, 29], [85, 39]] },
@@ -114,10 +117,10 @@ function AlternativeRoutes() {
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <MapLines paths={paths} />
       <View style={{ position: 'absolute', bottom: 12, left: '32%', backgroundColor: colors.surface, padding: 5, borderRadius: 12 }}>
-        <AppText size="label">ประหยัด 75 นาที</AppText>
+        <AppText size="label">ประหยัด {economy} นาที</AppText>
       </View>
       <View style={{ position: 'absolute', top: 8, left: '37%', backgroundColor: colors.surface, padding: 5, borderRadius: 12 }}>
-        <AppText size="label">คุ้นเคย 58 นาที</AppText>
+        <AppText size="label">คุ้นเคย {familiar} นาที</AppText>
       </View>
     </View>
   );

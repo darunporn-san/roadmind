@@ -1,0 +1,12 @@
+gradle.beforeProject { project ->
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        project.pluginManager.withPlugin(pluginId) {
+            project.extensions.getByName('androidComponents').finalizeDsl { android ->
+                android.externalNativeBuild.cmake.buildStagingDirectory = project.file('R:/android/.native/' + project.name)
+                // Leave room for CMake to hash long generated source paths.
+                def maxPath = pluginId == 'com.android.application' ? 220 : 128
+                android.defaultConfig.externalNativeBuild.cmake.arguments.add("-DCMAKE_OBJECT_PATH_MAX=${maxPath}".toString())
+            }
+        }
+    }
+}

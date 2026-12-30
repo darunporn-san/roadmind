@@ -12,7 +12,9 @@ coverage/
 .DS_Store
 *.jks
 *.keystore
-!debug.keystore
+*.p12
+*.pfx
+e2e/results/
 /docs/verification/**/*.png
 /docs/verification/**/*.mp4
 !docs/verification/**/.gitkeep

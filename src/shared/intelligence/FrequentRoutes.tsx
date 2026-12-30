@@ -1,19 +1,23 @@
+import { useSettings } from '../settings/state';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, View } from 'react-native';
 import { Filters } from '../components/DesignPreview';
 import { Icon } from '../components/Icon';
 import { AppText, row, spread } from '../components/PreviewParts';
 import { GlassCard } from '../components/Surfaces';
 import { sampleTrips } from '../coreFixtures';
-import { messages } from '../strings';
+
 import { useAppTheme } from '../theme/useAppTheme';
 import { money, routeExpense, routes, routeTrips } from './fixtures';
 import { Meter, MockMap, Page, TripLink } from './Parts';
 
 export function FrequentRoutes() {
+  const router = useRouter();
   const { colors } = useAppTheme();
   const [filter, setFilter] = useState(0);
   const [selected, setSelected] = useState<string>();
+  const { vehicle } = useSettings().settings;
   const filtered = routes.filter(route => filter === 0 ||
     route.destination.id === ['all', 'work', 'home', 'mall'][filter]);
   return (
@@ -52,12 +56,12 @@ export function FrequentRoutes() {
               </View>
               <View style={spread}>
                 <AppText size="label">คุ้นเคย {score}%</AppText>
-                <AppText size="label" muted>ประมาณ {money(routeExpense(route))}</AppText>
+                <AppText size="label" muted>ประมาณ {money(routeExpense(route, vehicle))}</AppText>
               </View>
               <Meter score={score} />
             </Pressable>
             {open && <>
-              <Pressable accessibilityRole="button" onPress={() => Alert.alert('ดูเส้นทางล่วงหน้า', messages.pending)}>
+              <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/route-preview', params: { routeId: id } })}>
                 <AppText accent>ดูเส้นทางล่วงหน้า ›</AppText>
               </Pressable>
               <AppText size="card">ประวัติการเดินทาง</AppText>

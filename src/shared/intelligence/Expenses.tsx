@@ -1,3 +1,4 @@
+import { useSettings } from '../settings/state';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Filters } from '../components/DesignPreview';
@@ -5,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { AppText, MapLines, SurfaceCard, row, spread } from '../components/PreviewParts';
 import { GlassCard } from '../components/Surfaces';
 import { useAppTheme } from '../theme/useAppTheme';
-import { dateLabel, expenses, fuelCost, money, vehicle, type MapPoint } from './fixtures';
+import { dateLabel, expenses, fuelCost, money, type MapPoint } from './fixtures';
 import { Page } from './Parts';
 
 export function arc(start: number, end: number): MapPoint[] {
@@ -19,7 +20,8 @@ export function arc(start: number, end: number): MapPoint[] {
 export function Expenses() {
   const { colors } = useAppTheme();
   const [period, setPeriod] = useState(0);
-  const data = expenses(period);
+  const { vehicle } = useSettings().settings;
+  const data = expenses(period, vehicle);
   const fuelShare = data.fuel / data.total;
   return (
     <Page title="ค่าเดินทาง" subtitle="ธันวาคม 2569" active="history">
@@ -74,7 +76,7 @@ export function Expenses() {
           <Icon name="fuel" color={colors.familiar} />
           <View style={{ flex: 1 }}>
             <AppText size="card">ประมาณการค่าน้ำมัน</AppText>
-            <AppText>{money(fuelCost(100))} / 100 กม.</AppText>
+            <AppText>{money(fuelCost(100, vehicle))} / 100 กม.</AppText>
             <AppText muted size="label">{vehicle.kmPerLitre} กม./ลิตร · {vehicle.bahtPerLitre} บาท/ลิตร</AppText>
           </View>
         </View>
